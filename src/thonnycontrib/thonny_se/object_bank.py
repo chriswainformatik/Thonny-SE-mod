@@ -36,6 +36,64 @@ class ObjectBankLayout:
         self.collapsed.clear()
 
 
+def object_references(node):
+    """Yield referenced objects in display order, including those in open containers."""
+    if node.get('limited'):
+        return
+    children = list(node.get('references', {}).values())
+    children.extend(entry['node'] for entry in node.get('items', ()))
+    for child in children:
+        if child['kind'] == 'object':
+            yield child
+        elif child['kind'] == 'container':
+            yield from object_references(child)
+
+
+def connected_cards(objects, collapsed=()):
+    """Arrange one card per object and reserve lanes for the reference arrows.
+
+    Return (cards, lanes): cards are (node, root id) pairs from top to bottom,
+    lanes map each referenced card to its column beside the cards. Unnamed
+    objects follow the card that opened them. Lanes depend on row order only,
+    so they are known before any text is measured.
+    """
+    cards = []
+    shown = {obj['id'] for obj in objects}
+    def visit(node, root):
+        cards.append((node, root))
+        if node['id'] in collapsed:
+            return
+        for child in object_references(node):
+            if child.get('expanded') and child['id'] not in shown:
+                shown.add(child['id'])
+                visit(child, root)
+    for obj in objects:
+        visit(obj, obj['id'])
+    headers, rows, position = {}, [], 0
+    for node, root in cards:
+        headers[node['id']] = position
+        position += 1
+        if node['id'] in collapsed:
+            continue
+        for child in object_references(node):
+            if child['id'] in shown:
+                rows.append((child['id'], position))
+            position += 1
+    spans = {}
+    for key, row in rows:
+        first, last = spans.get(key, (headers[key], headers[key]))
+        spans[key] = min(first, row), max(last, row)
+    lanes, occupied = {}, []
+    for key, (first, last) in sorted(spans.items(), key=lambda item: item[1][1]-item[1][0]):
+        lane = next((index for index, used in enumerate(occupied)
+                     if all(last < start or first > end for start, end in used)), len(occupied))
+        if lane == len(occupied):
+            occupied.append([])
+        occupied[lane].append((first, last))
+        lanes[key] = lane
+    return cards, lanes
+
+
 class ObjectNameDialog(EditDialog):
     def __init__(self, owner, class_name, names):
         from .instantiation import suggested_object_name

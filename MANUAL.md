@@ -225,7 +225,7 @@ Drag object cards into the order you want. You can also move, collapse or remove
 
 An object card shows its name, class and attribute values. Method buttons appear below them. You can choose a drop-down list in the options instead.
 
-Expand the arrow beside a collection or nested object to look inside. Nested objects stay in the same object bench. You can call their methods too. Select a collection to highlight its directly contained objects in the object bench.
+When an attribute or collection refers to an object, an arrow links it to that object's own card. If the object has no name of its own, expand the arrow beside the reference to show its card. You can call its methods too. Expand the arrow beside a collection to look inside. Select a collection to highlight its directly contained objects in the object bench.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/manual/objects-dark.png">

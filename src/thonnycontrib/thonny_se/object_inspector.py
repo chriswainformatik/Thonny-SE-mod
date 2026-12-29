@@ -21,7 +21,7 @@ from . import retina_icons
 from .iconregistry import icon_path, menu_icon
 from .diagram_preferences import OBJECT_METHODS, enabled
 from .method_layout import minimum_method_width, wrap_method
-from .object_bank import ObjectBankLayout, ObjectValueChanges
+from .object_bank import ObjectBankLayout, ObjectValueChanges, connected_cards
 
 
 def member_label(name, class_names=()):
@@ -62,7 +62,9 @@ class ObjectInspectorSE(ttk.Frame):
         self._toggle_regions = []
         self.objects = []
         self.bank_layout = ObjectBankLayout()
+        # A root card's bounds include the unnamed cards opened below it.
         self.card_bounds = {}
+        self.detached_cards = {}
         self.node_regions = []
         self.selected_id = None
         self.focus_ids = set()
@@ -196,6 +198,7 @@ class ObjectInspectorSE(ttk.Frame):
         canvas.delete('all')
         self._selection_restore.clear()
         self.card_bounds = {}
+        self.detached_cards = {}
         self.node_regions = []
         self._glows = []
         self._header_tags = set()
@@ -207,18 +210,24 @@ class ObjectInspectorSE(ttk.Frame):
         wrapped = lru_cache(maxsize=256)(lambda name, signature, width:
             wrap_method(name, signature, measure, width))
         show_all = enabled(OBJECT_METHODS)
+        cards, lanes = connected_cards(self.objects, self.bank_layout.collapsed)
+        roots = {obj['id'] for obj in self.objects}
+        shown = {obj['id'] for obj, root in cards}
+        lane_count = max(lanes.values(), default=-1)+1
+        lane_step = min(10, 70/max(1, lane_count))
+        gutter = 14+(lane_count-1)*lane_step if lane_count else 0
+        links, headers = [], {}
         # Keep names, complete parameters and the return type indivisible.
         minimum = self.typography.units(300)
         if show_all:
             minimum = max(minimum, max((min_width(
                 member_label(name, obj.get('class_names', [obj['class_name']])), signature)+100
-                for obj in self.objects if obj['id'] not in self.bank_layout.collapsed
+                for obj, root in cards if obj['id'] not in self.bank_layout.collapsed
                 for name, signature in obj.get('methods', {}).items()), default=0))
-        width = max(minimum, canvas.winfo_width())
-        left, right, top = 12, width - 15, 12
+        width = max(minimum+gutter, canvas.winfo_width())
+        left, right, top = 12, width-15-gutter, 12
         if self._warning_text():
             top += self._draw_warning()
-        text_width = max(75, right - left - 28)
 
         def rounded(x0, y0, x1, y1, *, fill, outline='', tags=(), line_width=1):
             radius = min(12, (y1-y0)/3)
@@ -230,11 +239,14 @@ class ObjectInspectorSE(ttk.Frame):
 
         counter = [0]
 
-        def reference(node, label, left, top, right=width-15, *, root=False, value_key=None, background=OBJECT_FILL):
+        def reference(node, label, left, top, right=right, *, root=False, value_key=None, background=OBJECT_FILL):
             counter[0] += 1
             tag = 'reference_'+str(counter[0])
-            cycle = node.get('cycle', False)
-            opened = node.get('expanded', False)
+            is_object = node['kind'] == 'object'
+            linked = is_object and node['id'] in shown
+            # An arrow already shows where a reference back to a card leads.
+            cycle = node.get('cycle', False) and not linked
+            opened = linked if is_object else node.get('expanded', False)
             suffix = node['class_name']
             if node.get('reference') and not node.get('names'):
                 suffix += ' · '+tr('Object {number}').format(number=node['reference'])
@@ -258,6 +270,10 @@ class ObjectInspectorSE(ttk.Frame):
                                outline=ui_color(OBJECT_FOCUS),tags=(tag,'value-glow'))
                 canvas.tag_lower(glow,item)
                 self._glows.append((glow,value_key,node['id'],background))
+            if linked:
+                links.append((node['id'],right-4,top+5+self.normal.metrics('linespace')/2))
+                if node['id'] in roots or node.get('cycle'):
+                    return finish_reference(bottom)
             if cycle:
                 canvas.create_text(left+9,top+5,text='↩',font=self.normal,fill=ui_color(SELECT),anchor='n',tags=(tag,))
                 return finish_reference(bottom)
@@ -270,14 +286,8 @@ class ObjectInspectorSE(ttk.Frame):
                 self._bind_toggle(toggle_tag,(left,top,left+24,bottom),lambda e,n=node:self.toggle_reference(n))
             else:
                 self._bind_toggle(toggle_tag,(left,top,left+24,bottom),lambda e,n=node:self.toggle_reference(n))
-            if not opened:
+            if is_object or not opened:
                 return finish_reference(bottom)
-            child_left = left+22
-            y=bottom
-            if node.get('limited'):
-                return finish_reference(plain(tr('Further contents are not displayed here.'),child_left,y,right,tags=(tag,),background=background))
-            if node['kind'] == 'object':
-                return finish_reference(object_card(node,child_left,y,label,right-6)+5)
             return finish_reference(container_contents(node, tag, left, bottom, right, background))
 
         def container_contents(node, tag, left, bottom, right, background):
@@ -305,7 +315,7 @@ class ObjectInspectorSE(ttk.Frame):
             canvas.create_line(left+12,bottom,left+12,y-3,fill=ui_color(OBJECT_EDGE),tags=(tag,))
             return y+5
 
-        def plain(value,left,y,right=width-15,*,tags=(),value_key=None,owner=None,background=OBJECT_FILL):
+        def plain(value,left,y,right=right,*,tags=(),value_key=None,owner=None,background=OBJECT_FILL):
             item=canvas.create_text(left+4,y+4,text=value,font=self.normal,fill=ui_color(INK),
                                    anchor='nw',width=max(20,right-left-12),tags=tags)
             bounds = canvas.bbox(item)
@@ -328,7 +338,7 @@ class ObjectInspectorSE(ttk.Frame):
             self.node_regions.append(dict(id=obj['id'],box=(left,top,right,bottom),nested=not root,reference=False))
             return bottom+18
 
-        def object_card(obj,left,top,label=None,right=width-15, *, root=False):
+        def object_card(obj,left,top,right=right, *, root=False):
             counter[0] += 1
             index=counter[0]
             text_width=max(20,right-left-28)
@@ -348,7 +358,11 @@ class ObjectInspectorSE(ttk.Frame):
                     canvas.tag_lower(glow,item)
                     self._glows.append((glow,value_key,obj['id'],OBJECT_FILL))
                 y = bounds[3] + 8
-            text(f"{label or ', '.join(obj['names'])} : {obj['class_name']}", heading=True)
+            title = f"{', '.join(obj['names'])} : {obj['class_name']}".lstrip()
+            if obj.get('reference') and not obj['names']:
+                title += ' · '+tr('Object {number}').format(number=obj['reference'])
+            headers[obj['id']] = top+14+self.bold.metrics('linespace')/2
+            text(title, heading=True)
             if root:
                 self._bind_header(obj, header_tag)
                 self._bind_context(obj, tag)
@@ -365,6 +379,9 @@ class ObjectInspectorSE(ttk.Frame):
             y += 10
             if obj.get('kind') == 'container':
                 y = container_contents(obj, tag, left+4, y, right-10, OBJECT_FILL)
+                return card_bottom(tag,left,top,right,y,obj,root)
+            if obj.get('limited'):
+                text(tr('Further contents are not displayed here.'))
                 return card_bottom(tag,left,top,right,y,obj,root)
             owners = obj.get('class_names', [obj['class_name']])
             for name, value in obj['attributes'].items():
@@ -424,10 +441,25 @@ class ObjectInspectorSE(ttk.Frame):
                 self._bind_action(action_tag, '<Button-1>', lambda e, o=obj: self.open_methods(o, e))
                 y = row_bottom+7
             return card_bottom(tag,left,top,right,y,obj,root)
-        for obj in self.objects:
+        for obj, root_id in cards:
             card_top = top
-            top=object_card(obj,left,top,root=True)
-            self.card_bounds[obj['id']] = (left,card_top,right,top-18)
+            is_root = obj['id'] in roots
+            top=object_card(obj,left,top,root=is_root)
+            box = (left,card_top,right,top-18)
+            if is_root:
+                self.card_bounds[root_id] = box
+            else:
+                self.detached_cards[obj['id']] = (box,obj)
+                self.card_bounds[root_id] = (*self.card_bounds[root_id][:3],box[3])
+        for key, x, y in links:
+            # Disabled items stay visible but never take clicks from a card.
+            tags = ('object_link','node:'+str(key))
+            lane = right+14+lanes[key]*lane_step
+            canvas.create_oval(x-3,y-3,x+3,y+3,fill=ui_color(SELECT),outline='',
+                               state='disabled',tags=tags)
+            canvas.create_line(x,y,lane,y,lane,headers[key],right+1,headers[key],
+                fill=ui_color(SELECT),width=1.5,arrow='last',arrowshape=(8,9,4),
+                joinstyle='round',state='disabled',tags=(*tags,'object_link_line'))
         self._apply_object_selection()
         self._paint_value_changes()
         bounds = canvas.bbox('all')
@@ -474,6 +506,9 @@ class ObjectInspectorSE(ttk.Frame):
 
     def _background_menu(self, event):
         x, y = self.canvas.canvasx(event.x), self.canvas.canvasy(event.y)
+        for (left, top, right, bottom), obj in self.detached_cards.values():
+            if left <= x <= right and top <= y <= bottom:
+                return self._card_menu(obj, event)
         # Nested references have their own canvas tags. Resolve their enclosing
         # root card as well, so lists and their contents share the card menu.
         key = next((key for key, (left, top, right, bottom) in self.card_bounds.items()
@@ -502,7 +537,11 @@ class ObjectInspectorSE(ttk.Frame):
             self.card_menu.destroy()
         menu = self.card_menu = tk.Menu(self, tearoff=False)
         self._add_instantiation_menu(menu)
-        if obj is not None:
+        if obj is not None and obj['id'] in self.detached_cards:
+            # Unnamed objects belong to their references: hide, never remove.
+            menu.add_separator()
+            menu.add_command(label=tr('Collapse object'),command=lambda:self.toggle_reference(obj))
+        elif obj is not None:
             menu.add_separator()
             collapsed = (not obj.get('expanded') if obj.get('kind')=='container' else
                          obj['id'] in self.bank_layout.collapsed)
@@ -540,6 +579,10 @@ class ObjectInspectorSE(ttk.Frame):
         node = min((region for region in self.node_regions
                     if region['box'][0]<=x<=region['box'][2] and region['box'][1]<=y<=region['box'][3]),
                    key=lambda region:(region['box'][2]-region['box'][0])*(region['box'][3]-region['box'][1]),default=None)
+        if node is None:
+            # The space between a card and the unnamed cards opened below it.
+            self.select_object(None)
+            return
         action = next((callback for box,callback in reversed(self._toggle_regions)
                        if box[0]<=x<=box[2] and box[1]<=y<=box[3]),None)
         if action is None:
@@ -547,7 +590,7 @@ class ObjectInspectorSE(ttk.Frame):
                            if tag in self._click_actions),None)
         self._card_drag = dict(id=key,y=event.y_root,last_y=event.y_root,
                                direction=0,active=False,index=None,click=action,
-                               selected=node['id'] if node else key,nested=node['nested'] if node else False)
+                               selected=node['id'],nested=node['nested'])
         self.canvas.focus_set()
         return 'break'
 
@@ -604,6 +647,19 @@ class ObjectInspectorSE(ttk.Frame):
         self.canvas.delete('object-reorder-preview')
         self.canvas.configure(cursor='')
         return 'break'
+
+    def _expansion_keys(self, object_id):
+        keys = set()
+        def visit(node):
+            if node['id'] == object_id and 'expansion_key' in node:
+                keys.add(node['expansion_key'])
+            for child in node.get('references', {}).values():
+                visit(child)
+            for entry in node.get('items', ()):
+                visit(entry['node'])
+        for obj in self.objects:
+            visit(obj)
+        return keys
 
     def _selected_node(self):
         def find(nodes):
@@ -696,6 +752,9 @@ class ObjectInspectorSE(ttk.Frame):
         for item in canvas.find_withtag('object_shadow'):
             if any('node:'+str(key) in canvas.gettags(item) for key in self.focus_ids):
                 self._selection_style(item,fill=self._mix(ui_color(SELECT),ui_color(OBJECT_SHADOW),.28))
+        for item in canvas.find_withtag('object_link_line'):
+            if any('node:'+str(key) in canvas.gettags(item) for key in self.focus_ids):
+                self._selection_style(item,width=2.5)
         for region in self.node_regions:
             if region['id'] in self.focus_ids and region['reference']:
                 left,top,right,bottom = region['box']
@@ -737,7 +796,10 @@ class ObjectInspectorSE(ttk.Frame):
 
     def toggle_reference(self, node):
         key = node.get('expansion_key', node['id'])
-        if key in self.expanded:
+        if node['id'] in self.detached_cards:
+            # Several references can share this card; closing it closes them all.
+            self.expanded.difference_update(self._expansion_keys(node['id']))
+        elif key in self.expanded:
             self.expanded.remove(key)
         else:
             self.expanded.add(key)

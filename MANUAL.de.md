@@ -225,7 +225,7 @@ Ziehe Objektkarten an die gewünschte Stelle. Über das Kontextmenü kannst du s
 
 Die Objektkarte zeigt dir Namen, Klasse und Attributwerte. Darunter stehen die Methoden als Schaltflächen. In den Optionen kannst du stattdessen die Auswahlliste wählen.
 
-Klappe den Pfeil vor einer Sammlung oder einem Unterobjekt auf, um weiter hineinzuschauen. Unterobjekte bleiben in derselben Objektbank. Du kannst auch ihre Methoden aufrufen. Wählst du eine Sammlung aus, werden ihre direkt enthaltenen Objekte in der Objektbank hervorgehoben.
+Verweist ein Attribut oder eine Sammlung auf ein Objekt, führt eine Pfeillinie zu dessen eigener Karte. Hat das Objekt keinen eigenen Namen, klappe den Pfeil vor dem Verweis auf, um seine Karte anzuzeigen. Du kannst auch seine Methoden aufrufen. Klappe den Pfeil vor einer Sammlung auf, um hineinzuschauen. Wählst du eine Sammlung aus, werden ihre direkt enthaltenen Objekte in der Objektbank hervorgehoben.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/manual/objects-dark.png">
