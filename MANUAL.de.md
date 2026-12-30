@@ -234,7 +234,7 @@ Verweist ein Attribut oder eine Sammlung auf ein Objekt, führt eine Pfeillinie 
 
 *Die ausgewählte Sammlung `bank.accounts` hebt die Konten `mia` und `ben` hervor. `ben` und `other` sind eingeklappt.*
 
-Klicke mit der rechten Maustaste auf ein Objekt, wähle eine Methode, gib ihre Parameter ein und wähle `Aufrufen`. Die Beschreibung im Dialog stammt aus der Dokumentation im Python-Code. Beim Wechsel des Eingabefelds folgt die Markierung in der Signatur.
+Klicke mit der rechten Maustaste auf ein Objekt und wähle eine Methode. Hat sie Parameter, öffnet sich ein Dialog: Gib die Werte ein und wähle `Aufrufen`. Eine Methode ohne Parameter wird sofort ausgeführt. Danach öffnet sich der Dialog mit dem Ergebnis. Soll der Dialog immer zuerst erscheinen, schalte in den Optionen `Dialog vor jedem Methodenaufruf öffnen, auch ohne Parameter` ein. Die Beschreibung im Dialog stammt aus der Dokumentation im Python-Code. Beim Wechsel des Eingabefelds folgt die Markierung in der Signatur.
 
 Die Rückgabe steht hinter `→`. Eine erfolgreiche Rückgabe erscheint grün. Gibt die Methode keinen Wert zurück, steht dort `None`. Das ist kein Fehler. Ausgaben mit `print()` erscheinen in Thonnys Konsole.
 
@@ -269,7 +269,7 @@ Gibt eine Methode ein Objekt oder eine Sammlung zurück, kannst du das Ergebnis 
 
 ### Einen laufenden Aufruf beenden
 
-Während ein Aufruf läuft, wird aus `Schließen` die Schaltfläche `Unterbrechen`. Klicke darauf, wenn du ihn stoppen möchtest.
+Dauert eine Methode ohne Parameter länger als etwa eine Sekunde, öffnet sich ihr Dialog schon während der Ausführung. Während ein Aufruf läuft, wird aus `Schließen` die Schaltfläche `Unterbrechen`. Klicke darauf, wenn du ihn stoppen möchtest.
 
 Läuft der Aufruf weiter, erscheint nach etwa zwei Sekunden `Python-Sitzung beenden`. Diese Aktion beendet den Interpreter und entfernt alle bisherigen Objekte. Führe das Diagramm anschließend erneut aus, wenn du weiterarbeiten möchtest. Das gilt auch für einen laufenden Konstruktor.
 

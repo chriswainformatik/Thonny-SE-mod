@@ -20,7 +20,7 @@ from thonny.ui_utils import (
 )
 
 from ._version import __version__
-from .diagram_preferences import APPEARANCE, STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_EARS, UML_HINTS, OBJECT_CARD_METHODS, OBJECT_METHODS, UML_RULER, UML_CONSTRUCTOR_NAME, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_CHECK_TYPES, UML_METHOD_STYLE, UML_AUTO_DEFAULTS, UML_USE_MULTIPLICITY, UML_CHECK_VALUES, OBJECT_CHECK_ARGUMENTS
+from .diagram_preferences import APPEARANCE, STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_EARS, UML_HINTS, OBJECT_CARD_METHODS, OBJECT_METHODS, OBJECT_DIALOG_FIRST, UML_RULER, UML_CONSTRUCTOR_NAME, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_CHECK_TYPES, UML_METHOD_STYLE, UML_AUTO_DEFAULTS, UML_USE_MULTIPLICITY, UML_CHECK_VALUES, OBJECT_CHECK_ARGUMENTS
 
 
 PROJECT_URL = "https://github.com/mydump/Thonny-SE"
@@ -155,6 +155,7 @@ class ThonnySEOptionsPage(ConfigurationPage):
 
         card_methods.configure(command=update_method_buttons)
         update_method_buttons()
+        check(objects, OBJECT_DIALOG_FIRST, 'Open the dialog before every method call, even without parameters')
         check(objects, OBJECT_CHECK_ARGUMENTS, 'Check argument types in the object inspector')
         ttk.Label(objects, text=tr('Checks literals and known variables against parameter types. Entered function and method calls are not evaluated or checked for their return type.'), wraplength=540, justify='left').pack(anchor='w', padx=(20, 0), pady=(0, 4))
 
@@ -258,7 +259,7 @@ def install():
     workbench = get_workbench()
     for key, value in APPEARANCE_DEFAULTS.items():
         workbench.set_default(key, value)
-    for option in (STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_HINTS, UML_EARS, UML_USE_MULTIPLICITY, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_RULER, OBJECT_CARD_METHODS):
+    for option in (STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_HINTS, UML_EARS, UML_USE_MULTIPLICITY, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_RULER, OBJECT_CARD_METHODS, OBJECT_DIALOG_FIRST):
         workbench.set_default(option, False)
     for option in (OBJECT_CHECK_ARGUMENTS, OBJECT_METHODS, UML_CONSTRUCTOR_NAME, UML_CHECK_TYPES, UML_AUTO_DEFAULTS, UML_CHECK_VALUES):
         workbench.set_default(option, True)

@@ -234,7 +234,7 @@ When an attribute or collection refers to an object, an arrow links it to that o
 
 *Selecting `bank.accounts` highlights the accounts `mia` and `ben`. The cards for `ben` and `other` are collapsed.*
 
-Right-click an object, choose a method, enter its arguments and choose `Call`. The description comes from the documentation in the Python code. When you change fields, the highlight follows in the signature.
+Right-click an object and choose a method. If it has parameters, a dialog opens: enter the arguments and choose `Call`. A method without parameters runs straight away, and the dialog opens with the result. To see the dialog first every time, turn on `Open the dialog before every method call, even without parameters` in the options. The description comes from the documentation in the Python code. When you change fields, the highlight follows in the signature.
 
 The return value appears after `→`. A successful return is green. If the method does not return a value, you see `None`. This is not an error. Output from `print()` appears in Thonny's Shell.
 
@@ -269,7 +269,7 @@ If a method returns an object or a collection, choose `Keep object …` to add t
 
 ### Stop a running call
 
-While a call is running, `Close` changes to `Stop`. Click it to interrupt the call.
+If a method without parameters takes longer than about a second, its dialog opens while it is still running. While a call is running, `Close` changes to `Stop`. Click it to interrupt the call.
 
 If the call keeps running, `End Python session` appears after about two seconds. This ends the interpreter and removes all existing objects. Run the diagram again when you want to continue. The same applies to a running constructor.
 

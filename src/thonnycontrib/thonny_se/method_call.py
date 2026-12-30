@@ -10,6 +10,7 @@ from thonny import get_runner
 from thonny.common import InlineCommand
 
 from .arguments import ArgumentFields
+from .diagram_preferences import OBJECT_DIALOG_FIRST, enabled
 from .dialogs import EditDialog
 from .i18n import tr
 from .runtime_dialog_ui import heading, documentation, warning, follow_theme, ResultPanel
@@ -30,11 +31,20 @@ def method_error(response):
         type=response.get('error_type', ''), error=response.get('error', '')))
 
 
+class DirectCall:
+    """A call without parameters, started before its dialog is open."""
+    def __init__(self, owner, name, method, prepared):
+        self.owner, self.name, self.method, self.prepared = owner, name, method, prepared
+        self.response = None
+        self.timer = None
+
+
 class MethodCallDialog(EditDialog):
     INTERRUPT_TIMEOUT_MS = 2000
 
-    def __init__(self, controller, owner, name, method, prepared):
+    def __init__(self, controller, owner, name, method, prepared, direct=None):
         self.controller, self.prepared = controller, prepared
+        self.direct = direct
         self.name, self.method = name, method
         self.waiting = False
         self.interrupt_timer = None
@@ -91,6 +101,8 @@ class MethodCallDialog(EditDialog):
         self.bind('<KP_Enter>', self.ok)
         self.bind('<Escape>', self.cancel)
         self.arguments.set_callback(self.update_call_enabled)
+        if self.direct is not None:
+            self.controller.attach_direct(self, self.direct)
 
     def update_call_enabled(self):
         valid = not self.arguments.invalid and not self.arguments.missing
@@ -105,6 +117,11 @@ class MethodCallDialog(EditDialog):
         self.result_token = None
         self.keep_button.configure(text=tr('Keep object …'), state='disabled')
         self.controller.call(self)
+
+    def started(self):
+        self.waiting = True
+        self.apply_button.configure(state='disabled')
+        self.close_button.configure(text=tr('Stop'))
 
     def completed(self, response):
         self.clear_interrupt_help()
@@ -165,11 +182,16 @@ class MethodCallDialog(EditDialog):
 
 
 class MethodCallController:
+    # A direct call still running after this time opens its dialog early, so
+    # that it can be stopped.
+    DIRECT_DIALOG_DELAY_MS = 1000
+
     def __init__(self, objects):
         self.objects = objects
         self.workbench = objects.workbench
         self.pending = None
         self.dialog = None
+        self.direct = None
         self.workbench.bind('thonny_se_prepare_method_response', self.prepared, True)
         self.workbench.bind('thonny_se_call_method_response', self.completed, True)
         self.workbench.bind('thonny_se_keep_method_result_response', self.kept_result, True)
@@ -179,7 +201,7 @@ class MethodCallController:
         return self.objects.session.available()
 
     def open(self, owner, obj, method):
-        if self.pending or self.dialog is not None:
+        if self.pending or self.direct is not None or self.dialog is not None:
             return
         if not self.available():
             messagebox.showinfo(tr('Call method'), tr('Wait until the local Python interpreter is ready.'), parent=owner)
@@ -214,22 +236,56 @@ class MethodCallController:
         if not self.pending or self.pending[0] != request or not owner.winfo_exists():
             return
         self.pending = None
+        if not response['parameters'] and not enabled(OBJECT_DIALOG_FIRST) and self.available():
+            self.call_direct(DirectCall(owner, name, method, response))
+            return
         dialog = MethodCallDialog(self, owner, name, method, response)
         if self.dialog is dialog:
             self.dialog = None
+
+    def call_direct(self, direct):
+        self.direct = direct
+        direct.timer = self.workbench.after(self.DIRECT_DIALOG_DELAY_MS, lambda: self.show_direct(direct))
+        self.send_call(direct, direct.prepared['token'], {})
+
+    def show_direct(self, direct):
+        """Open the dialog of a direct call that has finished or takes long."""
+        if self.direct is not direct:
+            return
+        self.clear_direct()
+        # The view may have been closed or hidden while the method was running.
+        owner = direct.owner
+        if not owner.winfo_exists() or not owner.winfo_viewable():
+            owner = self.workbench
+        dialog = MethodCallDialog(self, owner, direct.name, direct.method, direct.prepared, direct)
+        if self.dialog is dialog:
+            self.dialog = None
+
+    def attach_direct(self, dialog, direct):
+        if direct.response is not None:
+            dialog.completed(direct.response)
+        else:
+            self.pending = self.pending[0], dialog
+            dialog.started()
+
+    def clear_direct(self):
+        if self.direct is not None:
+            self.workbench.after_cancel(self.direct.timer)
+            self.direct = None
 
     def call(self, dialog):
         if not self.available():
             dialog.output.set(tr('Wait until the local Python interpreter is ready.'), failed=True)
             return
         dialog.output.set()
-        dialog.waiting = True
-        dialog.apply_button.configure(state='disabled')
-        dialog.close_button.configure(text=tr('Stop'))
+        dialog.started()
+        self.send_call(dialog, dialog.prepared['token'], dialog.arguments.expressions())
+
+    def send_call(self, target, token, values):
         request = uuid4().hex
-        self.pending = request, dialog
+        self.pending = request, target
         get_runner().send_command(InlineCommand('thonny_se_call_method', request_id=request,
-            token=dialog.prepared['token'], values=dialog.arguments.expressions(),
+            token=token, values=values,
             expanded=list(self.objects.existing_view().expanded) if self.objects.existing_view() is not None else [],
             item_limits=self.objects.existing_view().item_limits if self.objects.existing_view() is not None else {},
             representation_error=tr('<Representation failed>')))
@@ -243,7 +299,11 @@ class MethodCallController:
         self.pending = None
         if 'objects' in response:
             self.objects.received(response)
-        if dialog.winfo_exists():
+        if isinstance(dialog, DirectCall):
+            dialog.response = response
+            # As in prepared(): never open a modal dialog in a response handler.
+            self.workbench.after_idle(lambda: self.show_direct(dialog))
+        elif dialog.winfo_exists():
             dialog.completed(response)
 
     def keep_result(self, dialog):
@@ -295,6 +355,7 @@ class MethodCallController:
 
     def restart(self, event):
         self.pending = None
+        self.clear_direct()
         if self.dialog is not None and self.dialog.winfo_exists():
             self.dialog.waiting = False
             self.dialog.cancel()
