@@ -151,7 +151,7 @@ Under `Tools → Options → Thonny SE`, choose the input aids you need:
 - **Type names and values:** Separate checks help with unknown type names and mismatched initial values or parameter defaults. Both are on by default.
 - **Method names:** Generated getters and setters use `snake_case` by default. You can choose `camelCase`. Existing method names stay as they are.
 - **Relationship counts:** The setting switches between the labels cardinality and multiplicity.
-- **Object bench:** Methods appear as buttons by default. You can choose a drop-down list instead. The extra argument type check is on by default.
+- **Object bench:** Methods are available in an object's context menu. Turn on `Show methods in object cards` to show them in the cards too, either as buttons or as a drop-down list. This is off by default. The extra argument type check is on by default.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/manual/options-dark.png">
@@ -223,7 +223,7 @@ Drag object cards into the order you want. You can also move, collapse or remove
 
 ### Inspect values and call methods
 
-An object card shows its name, class and attribute values. Method buttons appear below them. You can choose a drop-down list in the options instead.
+An object card shows its name, class and attribute values. Right-click the card to see the methods you can call. You can also show the methods inside the cards by turning on `Show methods in object cards` in the options.
 
 When an attribute or collection refers to an object, an arrow links it to that object's own card. If the object has no name of its own, expand the arrow beside the reference to show its card. You can call its methods too. Expand the arrow beside a collection to look inside. Select a collection to highlight its directly contained objects in the object bench.
 
@@ -234,7 +234,7 @@ When an attribute or collection refers to an object, an arrow links it to that o
 
 *Selecting `bank.accounts` highlights the accounts `mia` and `ben`. The cards for `ben` and `other` are collapsed.*
 
-Click a method, enter its arguments and choose `Call`. The description comes from the documentation in the Python code. When you change fields, the highlight follows in the signature.
+Right-click an object, choose a method, enter its arguments and choose `Call`. The description comes from the documentation in the Python code. When you change fields, the highlight follows in the signature.
 
 The return value appears after `→`. A successful return is green. If the method does not return a value, you see `None`. This is not an error. Output from `print()` appears in Thonny's Shell.
 

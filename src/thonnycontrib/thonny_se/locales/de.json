@@ -471,6 +471,7 @@
   "Hide introductory hints in this editor": "Einführende Bedienhinweise in diesem Editor ausblenden",
   "Display __init__ as the class name in diagrams": "Konstruktor __init__ im Diagramm mit dem Klassennamen anzeigen",
   "Reject unknown type names in attributes, parameters and return values": "Unbekannte Typnamen bei Attributen, Parametern und Rückgabewerten ablehnen",
+  "Show methods in object cards": "Methoden in Objektkarten anzeigen",
   "Show all object methods instead of the Methods dropdown": "Alle Objektmethoden direkt anzeigen statt im Auswahlfeld „Methoden“",
   "Names of automatically generated methods": "Namen automatisch erzeugter Methoden",
   "Assign Python source file to diagram": "Python-Quelldatei dem Diagramm zuordnen",

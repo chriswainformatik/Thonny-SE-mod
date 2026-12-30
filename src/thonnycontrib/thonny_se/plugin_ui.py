@@ -20,7 +20,7 @@ from thonny.ui_utils import (
 )
 
 from ._version import __version__
-from .diagram_preferences import APPEARANCE, STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_EARS, UML_HINTS, OBJECT_METHODS, UML_RULER, UML_CONSTRUCTOR_NAME, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_CHECK_TYPES, UML_METHOD_STYLE, UML_AUTO_DEFAULTS, UML_USE_MULTIPLICITY, UML_CHECK_VALUES, OBJECT_CHECK_ARGUMENTS
+from .diagram_preferences import APPEARANCE, STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_EARS, UML_HINTS, OBJECT_CARD_METHODS, OBJECT_METHODS, UML_RULER, UML_CONSTRUCTOR_NAME, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_CHECK_TYPES, UML_METHOD_STYLE, UML_AUTO_DEFAULTS, UML_USE_MULTIPLICITY, UML_CHECK_VALUES, OBJECT_CHECK_ARGUMENTS
 
 
 PROJECT_URL = "https://github.com/mydump/Thonny-SE"
@@ -120,7 +120,9 @@ class ThonnySEOptionsPage(ConfigurationPage):
         def check(parent, key, label):
             variable = BooleanVar(self, value=workbench.get_option(key))
             self.options[key] = variable
-            ttk.Checkbutton(parent, text=tr(label), variable=variable).pack(anchor="w", pady=1)
+            button = ttk.Checkbutton(parent, text=tr(label), variable=variable)
+            button.pack(anchor="w", pady=1)
+            return button
 
         uml = group(tr('UML editor'))
         check(uml, UML_HINTS, 'Hide introductory hints in this editor')
@@ -142,7 +144,17 @@ class ThonnySEOptionsPage(ConfigurationPage):
         structogram = group(tr('Structogram editor'))
         check(structogram, STRUCTOGRAM_HINTS, 'Hide introductory hints in this editor')
         objects = group(tr('Object inspector SE'))
-        check(objects, OBJECT_METHODS, 'Show all object methods instead of the Methods dropdown')
+        card_methods = check(objects, OBJECT_CARD_METHODS, 'Show methods in object cards')
+        method_buttons = check(objects, OBJECT_METHODS, 'Show all object methods instead of the Methods dropdown')
+        method_buttons.pack_configure(padx=(20, 0))
+
+        def update_method_buttons():
+            # The presentation only matters while cards show methods at all.
+            shown = self.options[OBJECT_CARD_METHODS].get()
+            method_buttons.configure(state='normal' if shown else 'disabled')
+
+        card_methods.configure(command=update_method_buttons)
+        update_method_buttons()
         check(objects, OBJECT_CHECK_ARGUMENTS, 'Check argument types in the object inspector')
         ttk.Label(objects, text=tr('Checks literals and known variables against parameter types. Entered function and method calls are not evaluated or checked for their return type.'), wraplength=540, justify='left').pack(anchor='w', padx=(20, 0), pady=(0, 4))
 
@@ -214,7 +226,7 @@ class ThonnySEOptionsPage(ConfigurationPage):
                 member = editor.diagram.member_editor
                 if member is not None and hasattr(member, "_refresh_type_feedback"):
                     member._refresh_type_feedback()
-        if OBJECT_METHODS in changed:
+        if changed & {OBJECT_CARD_METHODS, OBJECT_METHODS}:
             view = workbench._thonny_se_objects.existing_view()
             if view is not None:
                 view.draw()
@@ -246,7 +258,7 @@ def install():
     workbench = get_workbench()
     for key, value in APPEARANCE_DEFAULTS.items():
         workbench.set_default(key, value)
-    for option in (STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_HINTS, UML_EARS, UML_USE_MULTIPLICITY, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_RULER):
+    for option in (STRUCTOGRAM_CAT_BLOCKS, STRUCTOGRAM_HINTS, UML_HINTS, UML_EARS, UML_USE_MULTIPLICITY, UML_ALWAYS_SHOW_CONSTRUCTOR, UML_RULER, OBJECT_CARD_METHODS):
         workbench.set_default(option, False)
     for option in (OBJECT_CHECK_ARGUMENTS, OBJECT_METHODS, UML_CONSTRUCTOR_NAME, UML_CHECK_TYPES, UML_AUTO_DEFAULTS, UML_CHECK_VALUES):
         workbench.set_default(option, True)

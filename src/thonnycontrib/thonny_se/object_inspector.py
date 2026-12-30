@@ -19,7 +19,7 @@ from thonny.common import InlineCommand
 from .ui_style import DARK_CANVAS, ui_color, uses_dark_ui, EDGE, INK, SELECT, SELECTION_FILL, OBJECT_FILL, OBJECT_EDGE, OBJECT_SHADOW, OBJECT_ACTIVE_FILL, OBJECT_FOCUS
 from . import retina_icons
 from .iconregistry import icon_path, menu_icon
-from .diagram_preferences import OBJECT_METHODS, enabled
+from .diagram_preferences import OBJECT_CARD_METHODS, OBJECT_METHODS, enabled
 from .method_layout import minimum_method_width, wrap_method
 from .object_bank import ObjectBankLayout, ObjectValueChanges, connected_cards
 
@@ -80,8 +80,10 @@ class ObjectInspectorSE(ttk.Frame):
         self.canvas.bind('<B1-Motion>', self._drag_card)
         self.canvas.bind('<ButtonRelease-1>', self._drop_card)
         self.canvas.bind('<Escape>', self._escape_selection)
+        # Only the canvas opens the context menu. Card items must not bind these
+        # too: Tk runs both bindings, and a second menu would block a dialog.
         for sequence in ('<Button-3>', '<Button-2>', '<Control-Button-1>'):
-            self.canvas.bind(sequence, self._background_menu)
+            self.canvas.bind(sequence, self._context_menu)
         self.expanded = set()
         self.item_limits = {}
         self.canvas.bind('<Configure>', lambda e: self.draw())
@@ -209,7 +211,8 @@ class ObjectInspectorSE(ttk.Frame):
             minimum_method_width(name, signature, measure))
         wrapped = lru_cache(maxsize=256)(lambda name, signature, width:
             wrap_method(name, signature, measure, width))
-        show_all = enabled(OBJECT_METHODS)
+        card_methods = enabled(OBJECT_CARD_METHODS)
+        show_all = card_methods and enabled(OBJECT_METHODS)
         cards, lanes = connected_cards(self.objects, self.bank_layout.collapsed)
         roots = {obj['id'] for obj in self.objects}
         shown = {obj['id'] for obj, root in cards}
@@ -282,7 +285,6 @@ class ObjectInspectorSE(ttk.Frame):
             self._expand_arrow(left+12,top+5+self.normal.metrics('linespace')/2,opened,(tag,toggle_tag))
             if root:
                 self._bind_header(node, header_tag)
-                self._bind_context(node, tag)
                 self._bind_toggle(toggle_tag,(left,top,left+24,bottom),lambda e,n=node:self.toggle_reference(n))
             else:
                 self._bind_toggle(toggle_tag,(left,top,left+24,bottom),lambda e,n=node:self.toggle_reference(n))
@@ -365,7 +367,6 @@ class ObjectInspectorSE(ttk.Frame):
             text(title, heading=True)
             if root:
                 self._bind_header(obj, header_tag)
-                self._bind_context(obj, tag)
                 toggle_tag = tag+'_toggle'
                 cx, cy = left+21, top+14+self.normal.metrics('linespace')/2
                 collapsed = (not obj.get('expanded') if obj.get('kind') == 'container' else
@@ -392,7 +393,7 @@ class ObjectInspectorSE(ttk.Frame):
                     y=reference(nested,member_label(name,owners),left+10,y,right-10,value_key=(obj['id'],name))
             if not obj['attributes']:
                 text(tr('No stored attributes'))
-            if obj['methods']:
+            if obj['methods'] and card_methods:
                 canvas.create_line(left+14, y, right-14, y, fill=ui_color(OBJECT_EDGE), tags=(tag,))
                 y += 10
             if obj['methods'] and show_all:
@@ -423,7 +424,7 @@ class ObjectInspectorSE(ttk.Frame):
                         self._method_hover(b,owner,False))
                     self._bind_action(action_tag, '<Button-1>', lambda e, o=obj, n=name: self.call_method(o, n))
                     y = row_bottom + 7
-            elif obj['methods']:
+            elif obj['methods'] and card_methods:
                 y += 4
                 action_tag = f'{tag}_methods'
                 row_bottom = y + max(34, self.normal.metrics('linespace')+18)
@@ -484,10 +485,6 @@ class ObjectInspectorSE(ttk.Frame):
         self._header_tags.add(tag)
         # A heading click selects; the adjacent arrow owns collapse/expand.
 
-    def _bind_context(self, obj, tag):
-        for sequence in ('<Button-3>', '<Button-2>', '<Control-Button-1>'):
-            self._bind_action(tag, sequence, lambda event:self._card_menu(obj,event))
-
     def toggle_card(self, obj):
         if obj.get('kind') == 'container':
             return self.toggle_reference(obj)
@@ -504,7 +501,7 @@ class ObjectInspectorSE(ttk.Frame):
         self.objects = self.bank_layout.sync(self.objects)
         preserve_scroll(self.canvas,self.draw)
 
-    def _background_menu(self, event):
+    def _context_menu(self, event):
         x, y = self.canvas.canvasx(event.x), self.canvas.canvasy(event.y)
         for (left, top, right, bottom), obj in self.detached_cards.values():
             if left <= x <= right and top <= y <= bottom:
@@ -536,6 +533,9 @@ class ObjectInspectorSE(ttk.Frame):
         if hasattr(self, 'card_menu'):
             self.card_menu.destroy()
         menu = self.card_menu = tk.Menu(self, tearoff=False)
+        if obj is not None and obj.get('methods'):
+            self._add_method_commands(menu, obj)
+            menu.add_separator()
         self._add_instantiation_menu(menu)
         if obj is not None and obj['id'] in self.detached_cards:
             # Unnamed objects belong to their references: hide, never remove.
@@ -806,16 +806,19 @@ class ObjectInspectorSE(ttk.Frame):
         get_workbench()._thonny_se_objects.completed(None)
         return 'break'
 
-    def open_methods(self, obj, event):
-        if hasattr(self, 'method_menu'):
-            self.method_menu.destroy()
-        menu = self.method_menu = tk.Menu(self, tearoff=False)
+    def _add_method_commands(self, menu, obj):
         workbench = get_workbench()
         ready = workbench._thonny_se_objects.methods.available()
         for name, signature in obj['methods'].items():
             menu.add_command(label=member_label(name, obj.get('class_names', [obj['class_name']]))+signature,
                 image=menu_icon(workbench, 'class.instantiate'), compound='left',
                 state='normal' if ready else 'disabled', command=lambda n=name: self.call_method(obj, n))
+
+    def open_methods(self, obj, event):
+        if hasattr(self, 'method_menu'):
+            self.method_menu.destroy()
+        menu = self.method_menu = tk.Menu(self, tearoff=False)
+        self._add_method_commands(menu, obj)
         retina_icons.decorate_menu(menu)
         try:
             menu.tk_popup(event.x_root, event.y_root)

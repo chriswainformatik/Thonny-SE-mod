@@ -151,7 +151,7 @@ Unter `Werkzeuge → Optionen → Thonny SE` passt du die Eingabehilfen an:
 - **Typnamen und Werte:** Zwei getrennte Prüfungen helfen bei unbekannten Typnamen und unpassenden Anfangs- oder Parameter-Standardwerten. Beide sind standardmäßig an.
 - **Methodennamen:** Automatisch erzeugte Getter und Setter verwenden standardmäßig `snake_case`. Du kannst `camelCase` wählen. Vorhandene Methodennamen bleiben erhalten.
 - **Beziehungsangaben:** Standardmäßig heißen sie Kardinalitäten. Du kannst die Bezeichnung auf Multiplizitäten umstellen.
-- **Objektbank:** Methoden sind standardmäßig als Schaltflächen sichtbar. Auf Wunsch verwendest du die Auswahlliste. Die zusätzliche Typprüfung für Aufrufargumente ist standardmäßig an.
+- **Objektbank:** Methoden findest du im Kontextmenü eines Objekts. Mit `Methoden in Objektkarten anzeigen` erscheinen sie zusätzlich in den Karten, als Schaltflächen oder als Auswahlliste. Das ist standardmäßig aus. Die zusätzliche Typprüfung für Aufrufargumente ist standardmäßig an.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/manual/options-dark.png">
@@ -223,7 +223,7 @@ Ziehe Objektkarten an die gewünschte Stelle. Über das Kontextmenü kannst du s
 
 ### Werte ansehen und Methoden aufrufen
 
-Die Objektkarte zeigt dir Namen, Klasse und Attributwerte. Darunter stehen die Methoden als Schaltflächen. In den Optionen kannst du stattdessen die Auswahlliste wählen.
+Die Objektkarte zeigt dir Namen, Klasse und Attributwerte. Mit einem Rechtsklick auf die Karte siehst du die Methoden, die du aufrufen kannst. Mit der Option `Methoden in Objektkarten anzeigen` stehen sie zusätzlich in den Karten.
 
 Verweist ein Attribut oder eine Sammlung auf ein Objekt, führt eine Pfeillinie zu dessen eigener Karte. Hat das Objekt keinen eigenen Namen, klappe den Pfeil vor dem Verweis auf, um seine Karte anzuzeigen. Du kannst auch seine Methoden aufrufen. Klappe den Pfeil vor einer Sammlung auf, um hineinzuschauen. Wählst du eine Sammlung aus, werden ihre direkt enthaltenen Objekte in der Objektbank hervorgehoben.
 
@@ -234,7 +234,7 @@ Verweist ein Attribut oder eine Sammlung auf ein Objekt, führt eine Pfeillinie 
 
 *Die ausgewählte Sammlung `bank.accounts` hebt die Konten `mia` und `ben` hervor. `ben` und `other` sind eingeklappt.*
 
-Klicke auf eine Methode, gib ihre Parameter ein und wähle `Aufrufen`. Die Beschreibung im Dialog stammt aus der Dokumentation im Python-Code. Beim Wechsel des Eingabefelds folgt die Markierung in der Signatur.
+Klicke mit der rechten Maustaste auf ein Objekt, wähle eine Methode, gib ihre Parameter ein und wähle `Aufrufen`. Die Beschreibung im Dialog stammt aus der Dokumentation im Python-Code. Beim Wechsel des Eingabefelds folgt die Markierung in der Signatur.
 
 Die Rückgabe steht hinter `→`. Eine erfolgreiche Rückgabe erscheint grün. Gibt die Methode keinen Wert zurück, steht dort `None`. Das ist kein Fehler. Ausgaben mit `print()` erscheinen in Thonnys Konsole.
 
