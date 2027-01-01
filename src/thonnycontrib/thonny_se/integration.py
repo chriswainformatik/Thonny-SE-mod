@@ -343,8 +343,8 @@ def install():
         return result
 
     @wraps(original_update_title)
-    def update_title(notebook, editor):
-        result = original_update_title(notebook, editor)
+    def update_title(notebook, editor, title=None):
+        result = original_update_title(notebook, editor, title)
         update_tab_icon(notebook, editor)
         return result
 
